@@ -1,0 +1,31 @@
+# Продакшен-версия (основная): запускается одной командой
+#   docker compose up -d --build
+#
+# Наружу открыт только frontend (nginx). Порт backend не публикуется,
+# поэтому он доступен только фронтенду по внутренней docker-сети.
+services:
+  backend:
+    build: ./backend
+    environment:
+      DEBUG: "0"
+      CORS_ORIGINS: ""
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

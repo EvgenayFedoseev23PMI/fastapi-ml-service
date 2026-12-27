@@ -1,0 +1,30 @@
+# Версия для разработки:
+#   docker compose -f docker-compose.dev.yml up --build
+# Код подключается через volume, изменения видны сразу (reload / HMR).
+services:
+  backend:
+    build: ./backend
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DEBUG: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    command: npm run dev
+    environment:
+      VITE_BACKEND_URL: http://127.0.0.1:8000
+      BACKEND_PROXY_TARGET: http://backend:8000
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./frontend:/app
+      # node_modules остаётся из образа и не перекрывается папкой с компьютера
+      - /app/node_modules
+    depends_on:
+      - backend
